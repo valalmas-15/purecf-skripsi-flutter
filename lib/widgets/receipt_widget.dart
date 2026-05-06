@@ -2,6 +2,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
+import '../utils/currency_formatter.dart';
 
 class ReceiptWidget {
   static Future<void> printReceipt(
@@ -10,7 +11,6 @@ class ReceiptWidget {
   }) async {
     final pdf = pw.Document();
     final date = DateTime.now();
-    final formatter = NumberFormat("#,###");
 
     // Load font dengan Unicode coverage lengkap (support ↳)
     final font = await PdfGoogleFonts.notoSansRegular();
@@ -41,7 +41,15 @@ class ReceiptWidget {
               pw.Divider(),
               pw.Text('Date: ${DateFormat('yyyy-MM-dd HH:mm').format(date)}'),
               pw.Text('Order ID: #${orderData['id']}'),
-              // pw.Text('Table: ${orderData['table']}'), // Removed
+              pw.Text('Type: ${orderData['orderType'] ?? 'Dine In'}'),
+              if (orderData['orderType'] == 'Takeaway') ...[
+                if ((orderData['plastic1Cup'] ?? 0) > 0)
+                  pw.Text('Plastik 1 Cup: ${orderData['plastic1Cup']}'),
+                if ((orderData['plastic2Cup'] ?? 0) > 0)
+                  pw.Text('Plastik 2 Cup: ${orderData['plastic2Cup']}'),
+                if ((orderData['plasticFood'] ?? 0) > 0)
+                  pw.Text('Plastik Makanan: ${orderData['plasticFood']}'),
+              ],
               pw.Divider(),
               pw.ListView.builder(
                 itemCount: orderData['items'].length,
@@ -65,7 +73,7 @@ class ReceiptWidget {
                           pw.SizedBox(
                             width: 72,
                             child: pw.Text(
-                              '${item['qty']} x ${formatter.format(item['price'])}',
+                              '${item['qty']} x ${CurrencyInputFormatter.format(item['price'])}',
                               style: const pw.TextStyle(fontSize: 8),
                               textAlign: pw.TextAlign.right,
                             ),
@@ -75,7 +83,7 @@ class ReceiptWidget {
                           pw.SizedBox(
                             width: 56,
                             child: pw.Text(
-                              formatter.format(item['price'] * item['qty']),
+                              CurrencyInputFormatter.format((item['price'] ?? 0) * (item['qty'] ?? 0)),
                               style: const pw.TextStyle(fontSize: 8),
                               textAlign: pw.TextAlign.right,
                             ),
@@ -83,7 +91,7 @@ class ReceiptWidget {
                         ],
                       ),
                       // Note per item (jika ada)
-                      if (note != null && note.isNotEmpty)
+                      if (note != null && note != "false" && note.trim().isNotEmpty)
                         pw.Padding(
                           padding: const pw.EdgeInsets.only(bottom: 2),
                           child: pw.Text(
@@ -107,7 +115,7 @@ class ReceiptWidget {
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
                   pw.Text(
-                    'Rp ${formatter.format(orderData['total'])}',
+                    'Rp ${CurrencyInputFormatter.format(orderData['total'])}',
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
                 ],
@@ -117,7 +125,7 @@ class ReceiptWidget {
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Text('Tunai'),
-                    pw.Text('Rp ${formatter.format(orderData['nominal'])}'),
+                    pw.Text('Rp ${CurrencyInputFormatter.format(orderData['nominal'])}'),
                   ],
                 ),
                 pw.Row(
@@ -128,7 +136,7 @@ class ReceiptWidget {
                       style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                     ),
                     pw.Text(
-                      'Rp ${formatter.format(orderData['kembalian'])}',
+                      'Rp ${CurrencyInputFormatter.format(orderData['kembalian'])}',
                       style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                     ),
                   ],

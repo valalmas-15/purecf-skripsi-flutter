@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'simulator_wrapper.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/inventory_provider.dart';
+import 'providers/history_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/navigation_provider.dart';
+import 'providers/finance_provider.dart';
 import 'services/odoo_service_mock.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
-
-import 'dart:async'; // Add import
+import 'services/database_service.dart';
+import 'dart:async';
 
 void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      await DatabaseService().init();
 
       ErrorWidget.builder = (FlutterErrorDetails details) {
         return MaterialApp(
@@ -69,23 +74,39 @@ void main() {
               create: (context) => CartProvider(OdooServiceMock()),
               update: (_, auth, previous) =>
                   (previous ?? CartProvider(OdooServiceMock()))
-                    ..update(auth.odooService),
+                    ..update(auth.odooService, auth.userProfile),
             ),
             ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
               create: (context) => DashboardProvider(OdooServiceMock()),
               update: (_, auth, previous) =>
-                  previous ?? DashboardProvider(auth.odooService),
+                  (previous ?? DashboardProvider(OdooServiceMock()))
+                    ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, InventoryProvider>(
               create: (context) => InventoryProvider(OdooServiceMock()),
               update: (_, auth, previous) =>
-                  previous ?? InventoryProvider(auth.odooService),
+                  (previous ?? InventoryProvider(OdooServiceMock()))
+                    ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, SettingsProvider>(
               create: (context) => SettingsProvider(OdooServiceMock()),
               update: (_, auth, previous) =>
-                  previous ?? SettingsProvider(auth.odooService),
+                  (previous ?? SettingsProvider(OdooServiceMock()))
+                    ..update(auth.odooService),
             ),
+            ChangeNotifierProxyProvider<AuthProvider, HistoryProvider>(
+              create: (context) => HistoryProvider(OdooServiceMock()),
+              update: (_, auth, previous) =>
+                  (previous ?? HistoryProvider(OdooServiceMock()))
+                    ..update(auth.odooService),
+            ),
+            ChangeNotifierProxyProvider<AuthProvider, FinanceProvider>(
+              create: (context) => FinanceProvider(OdooServiceMock()),
+              update: (_, auth, previous) =>
+                  (previous ?? FinanceProvider(OdooServiceMock()))
+                    ..update(auth.odooService),
+            ),
+            ChangeNotifierProvider(create: (_) => NavigationProvider()),
           ],
           child: const MyApp(),
         ),
@@ -109,6 +130,12 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
+      builder: (context, child) {
+        return SimulatorWrapper(
+          isLandscape: true,
+          child: child ?? const SizedBox(),
+        );
+      },
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
           return auth.isAuthenticated

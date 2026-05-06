@@ -1,51 +1,54 @@
 abstract class OdooService {
-  // ── Auth ──────────────────────────────────────────────────────────────
-  Future<bool> authenticate(
-    String url,
-    String db,
-    String username,
-    String password,
-  );
+  // ── Auth & Session ──────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> login(
+      String url, String db, String username, String password);
+  Future<bool> validateAdminPin(String pin);
+  Future<Map<String, dynamic>> getSessionStatus();
+  Future<bool> openSession({double? cashStart});
+  Future<Map<String, dynamic>> closeSession({double? balance, List<Map<String, dynamic>>? stocks, String? supervisorPin, List<Map<String, dynamic>>? expenses});
+  Future<bool> inputStoreExpense(double amount, String note);
+  Future<bool> deleteStoreExpense(int index); // Simplified index-based for mock
+  Future<bool> updateStoreExpense(int index, double amount, String note);
 
-  // ── POS / Order ───────────────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> fetchTables();
-  Future<List<Map<String, dynamic>>> fetchProducts();
-  Future<int> createOrder(
-    Map<String, dynamic> orderData, {
-    String? paymentMethod,
-    double? nominal,
-    double? kembalian,
+  // ── POS / Sales ─────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> syncProducts();
+  Future<Map<String, dynamic>> syncOrders(List<Map<String, dynamic>> orders);
+  Future<List<Map<String, dynamic>>> fetchHistory();
+  Future<Map<String, dynamic>> createProduct(Map<String, dynamic> data);
+  Future<Map<String, dynamic>> getProductDetails(int productId);
+  Future<Map<String, dynamic>> updateProductDetails({
+    required int productId,
+    required String name,
+    required double price,
+    required int categoryId,
+    required List<Map<String, dynamic>> resep,
   });
-  Future<List<Map<String, dynamic>>> fetchOrders();
 
-  // ── Dashboard ─────────────────────────────────────────────────────────
-  /// Total penjualan hari ini (dalam Rupiah).
-  Future<double> fetchTotalSalesToday();
+  // ── Inventory / Stok ────────────────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> syncIngredients();
+  Future<Map<String, dynamic>> updateStock(Map<String, dynamic> data);
+  Future<bool> stockIncoming(List<Map<String, dynamic>> items);
 
-  /// Bahan baku yang stoknya di bawah batas minimum (reordering rule).
-  Future<List<Map<String, dynamic>>> fetchCriticalStock();
+  // ── Admin & Reports ─────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> getFinancialReport({String? dateFrom, String? dateTo});
+  Future<List<String>> fetchSessionDates();
+  Future<Map<String, dynamic>> getAnnualReport();
+  Future<List<Map<String, dynamic>>> getAuditLogs();
+  Future<bool> revertAction(int logId);
+  Future<bool> updateConfig(Map<String, dynamic> config);
+  Future<bool> finalizeMonthlyClose({int? year, int? month, String? dateFrom, String? dateTo, String? adminPin});
+  Future<List<Map<String, dynamic>>> fetchMonthlyClosings();
+  Future<int> getClosingDay();
+  Future<bool> updateClosingDay(int day);
+  Future<bool> updateRecord(String model, int resId, Map<String, dynamic> vals,
+      {String? pin});
 
-  /// Status sinkronisasi data lokal dengan server ERP.
-  /// Mengembalikan map dengan key: 'status' (String) dan 'pending' (int).
-  Future<Map<String, dynamic>> fetchSyncStatus();
-
-  // ── Inventory / Stok ──────────────────────────────────────────────────
-  /// Detail sisa bahan baku (gramasi biji kopi, liter susu, dll).
-  Future<List<Map<String, dynamic>>> fetchRawMaterials();
-
-  /// Buat stock.picking baru untuk penerimaan bahan baku (stok masuk).
-  Future<bool> createStockReceiving(Map<String, dynamic> data);
-
-  /// Submit hasil stock opname (cocokkan fisik vs sistem).
-  Future<bool> performStockOpname(List<Map<String, dynamic>> counts);
-
-  // ── Settings / Sinkronisasi ───────────────────────────────────────────
-  /// Tarik ulang data produk & harga terbaru dari Odoo ke lokal.
-  Future<bool> syncMasterData();
-
-  /// Ambil log error JSON-RPC (token expired, server down, dll).
-  Future<List<Map<String, dynamic>>> fetchErrorLogs();
-
-  /// Simpan konfigurasi server (URL, DB, Port).
+  // ── Common ──────────────────────────────────────────────────────────────
   Future<bool> saveServerConfig(Map<String, dynamic> config);
+}
+
+class SessionExpiredException implements Exception {
+  final String message = "Session expired";
+  @override
+  String toString() => message;
 }

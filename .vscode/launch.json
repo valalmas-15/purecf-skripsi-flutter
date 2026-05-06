@@ -2,6 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Pure (macOS - iPad Mini 6 Simulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "macos"
+    },
+    {
       "name": "Kasir Pure (Android Wireless)",
       "request": "launch",
       "type": "dart",

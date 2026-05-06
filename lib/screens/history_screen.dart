@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+import '../providers/history_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/receipt_widget.dart';
+import '../utils/currency_formatter.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -12,26 +13,31 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  List<Map<String, dynamic>> _orders = [];
-  bool _isLoading = true;
+  String _getCashierName(Map<String, dynamic> order) {
+    final directCashier = order['cashier'];
+    if (directCashier != null && directCashier.toString().isNotEmpty) {
+      return directCashier.toString();
+    }
+
+    final cashier = order['x_cashier'];
+    if (cashier != null && cashier.toString().isNotEmpty) {
+      return cashier.toString();
+    }
+
+    final user = order['user_id'];
+    if (user is List && user.length > 1) {
+      return user[1].toString();
+    }
+
+    return '-';
+  }
 
   @override
   void initState() {
     super.initState();
-    _fetchOrders();
-  }
-
-  Future<void> _fetchOrders() async {
-    final auth = Provider.of<AuthProvider>(context, listen: false);
-    try {
-      final orders = await auth.odooService.fetchOrders();
-      setState(() {
-        _orders = orders;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<HistoryProvider>().fetchHistory();
+    });
   }
 
   void _showOrderDetails(BuildContext context, Map<String, dynamic> order) {
@@ -45,6 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Date: ${order['date_order']}'),
+              Text('Cashier: ${_getCashierName(order)}'),
               Text('Status: ${order['state']}'),
               if (order['payment_method'] != null)
                 Text('Payment: ${order['payment_method']}'),
@@ -57,8 +64,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 for (var line in order['lines'])
                   ListTile(
                     title: Text(line['name']),
-                    subtitle: Text('${line['qty']} x ${line['price_unit']}'),
-                    trailing: Text('${line['price_total']}'),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${line['qty']} x ${CurrencyInputFormatter.format(line['price_unit'])}'),
+                        if ((line['note'] ?? line['x_note']) != null && (line['note'] ?? line['x_note']) != false && (line['note'] ?? line['x_note']).toString().trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              'Note: ${line['note'] ?? line['x_note']}',
+                              style: TextStyle(
+                                fontStyle: FontStyle.italic,
+                                color: Colors.orange.shade800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    trailing: Text('Rp ${CurrencyInputFormatter.format(line['price_total'])}'),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
@@ -72,7 +96,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    'Rp ${order['amount_total']}',
+                    'Rp ${CurrencyInputFormatter.format(order['amount_total'])}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -98,12 +122,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             onPressed: () async {
               Navigator.of(ctx).pop();
-              // Mapping lines ke format ReceiptWidget
               final items = (order['lines'] as List? ?? []).map((line) {
                 return {
                   'name': line['name'] as String,
                   'price': (line['price_unit'] as num).toDouble(),
                   'qty': (line['qty'] as num).toInt(),
+                  'note': (line['note'] ?? line['x_note']) as String?,
                 };
               }).toList();
               final printerUrl = context.read<SettingsProvider>().printerUrl;
@@ -124,76 +148,144 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Transaction History'),
+        title: const Text(
+          'Riwayat Order',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),
-            onPressed: () {
-              setState(() => _isLoading = true);
-              _fetchOrders();
-            },
+            onPressed: () => context.read<HistoryProvider>().fetchHistory(),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () {
-                setState(() => _isLoading = true);
-                return _fetchOrders();
-              },
-              child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: _orders.length,
-                itemBuilder: (context, index) {
-                  final order = _orders[index];
-                  return Card(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: ListTile(
-                      onTap: () => _showOrderDetails(context, order),
-                      leading: CircleAvatar(
-                        backgroundColor: order['state'] == 'paid'
-                            ? Colors.green
-                            : Colors.orange,
-                        child: Icon(
-                          order['state'] == 'paid'
-                              ? Icons.check
-                              : Icons.history,
-                          color: Colors.white,
-                        ),
-                      ),
-                      title: Text(
-                        order['name'],
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(order['date_order']),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'Rp ${order['amount_total']}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            order['state'],
-                            style: TextStyle(
-                              color: order['state'] == 'paid'
-                                  ? Colors.green
-                                  : Colors.orange,
+      body: Consumer<HistoryProvider>(
+        builder: (context, provider, _) {
+          return Column(
+            children: [
+              if (provider.isLoading && provider.orders.isNotEmpty)
+                const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: provider.isLoading && provider.orders.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : provider.orders.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 64,
+                                  color: Colors.grey.shade300,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Belum ada riwayat transaksi',
+                                  style: TextStyle(color: Colors.grey.shade500),
+                                ),
+                              ],
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () => provider.fetchHistory(),
+                            child: ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              itemCount: provider.orders.length,
+                              itemBuilder: (context, index) {
+                                final order = provider.orders[index];
+                                final isPaid = order['state'] == 'paid' ||
+                                    order['state'] == 'done';
+
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 6,
+                                  ),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(color: Colors.grey.shade200),
+                                  ),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    onTap: () => _showOrderDetails(context, order),
+                                    leading: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: (isPaid ? Colors.green : Colors.orange)
+                                            .withValues(alpha: 0.1),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        isPaid
+                                            ? Icons.check_circle_outline
+                                            : Icons.history,
+                                        color: isPaid ? Colors.green : Colors.orange,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      order['name'],
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    subtitle: Text(
+                                      '${order['date_order'] ?? order['date'] ?? '-'} • ${_getCashierName(order)}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    trailing: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          CurrencyInputFormatter.format(
+                                              order['amount_total'] ?? order['total'] ?? 0.0),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            color: Color(0xFF1C1C1C),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: (isPaid
+                                                    ? Colors.green
+                                                    : Colors.orange)
+                                                .withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            (order['state'] as String).toUpperCase(),
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.bold,
+                                              color: isPaid
+                                                  ? Colors.green
+                                                  : Colors.orange,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
               ),
-            ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
