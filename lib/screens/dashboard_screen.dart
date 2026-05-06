@@ -61,7 +61,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _fetchData() async {
-    await context.read<DashboardProvider>().fetchFinancialReport();
+    final provider = context.read<DashboardProvider>();
+    await provider.fetchFinancialReport(
+      dateFrom: provider.dateFrom,
+      dateTo: provider.dateTo,
+    );
   }
 
   @override
@@ -92,6 +96,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         elevation: 0,
         toolbarHeight: 70,
         actions: [
+          IconButton(
+            icon: provider.isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.refresh),
+            tooltip: 'Refresh Data',
+            onPressed: provider.isLoading ? null : _fetchData,
+          ),
           IconButton(
             icon: const Icon(Icons.date_range),
             tooltip: 'Filter Tanggal',
@@ -1112,7 +1130,17 @@ class _TopActionButtons extends StatelessWidget {
                                     keyboardType: TextInputType.number,
                                     inputFormatters: [CurrencyInputFormatter()],
                                     textAlign: TextAlign.right,
-                                    onChanged: (_) => setDialogState(() {}),
+                                    onChanged: (val) {
+                                      if (isCash) {
+                                        final actualCash = CurrencyInputFormatter.parse(val);
+                                        final currentResidual = CurrencyInputFormatter.parse(residualCashController.text);
+                                        // If actual cash is less than what we planned to leave, clear the residual field
+                                        if (actualCash < currentResidual) {
+                                          residualCashController.clear();
+                                        }
+                                      }
+                                      setDialogState(() {});
+                                    },
                                     decoration: InputDecoration(
                                       isDense: true,
                                       hintText: '0',
