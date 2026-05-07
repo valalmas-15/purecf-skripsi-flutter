@@ -99,22 +99,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: true,
                     validator: (value) => value!.isEmpty ? 'Password harus diisi' : null,
                   ),
-                  const SizedBox(height: 24),
-                  SwitchListTile(
-                    title: const Text('Demo Mode (Mock Data)'),
-                    subtitle: const Text('Gunakan data simulasi untuk testing'),
-                    value: authProvider.isMock,
-                    onChanged: (value) {
-                      authProvider.toggleMock(value);
-                      if (value) {
-                        _userController.text = 'admin';
-                        _passwordController.text = 'admin';
-                      } else {
-                        _userController.clear();
-                        _passwordController.clear();
-                      }
-                    },
-                  ),
                   const SizedBox(height: 32),
                   ElevatedButton(
                     onPressed: _isLoading

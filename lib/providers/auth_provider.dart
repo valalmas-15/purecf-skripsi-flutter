@@ -6,9 +6,9 @@ import '../services/odoo_service_rpc.dart';
 import '../services/database_service.dart';
 
 class AuthProvider with ChangeNotifier {
-  OdooService _odooService = OdooServiceMock();
+  OdooService _odooService = OdooServiceRpc();
   bool _isAuthenticated = false;
-  bool _isMock = true;
+  bool _isMock = false;
   Map<String, dynamic>? _userProfile;
   bool _isSessionOpen = false;
   bool _isCheckingSession = false;

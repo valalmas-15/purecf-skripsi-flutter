@@ -9,7 +9,7 @@ import 'providers/history_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/navigation_provider.dart';
 import 'providers/finance_provider.dart';
-import 'services/odoo_service_mock.dart';
+import 'services/odoo_service_rpc.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/database_service.dart';
@@ -71,39 +71,39 @@ void main() {
           providers: [
             ChangeNotifierProvider(create: (_) => AuthProvider()),
             ChangeNotifierProxyProvider<AuthProvider, CartProvider>(
-              create: (context) => CartProvider(OdooServiceMock()),
+              create: (context) => CartProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? CartProvider(OdooServiceMock()))
+                  (previous ?? CartProvider(OdooServiceRpc()))
                     ..update(auth.odooService, auth.userProfile),
             ),
             ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
-              create: (context) => DashboardProvider(OdooServiceMock()),
+              create: (context) => DashboardProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? DashboardProvider(OdooServiceMock()))
+                  (previous ?? DashboardProvider(OdooServiceRpc()))
                     ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, InventoryProvider>(
-              create: (context) => InventoryProvider(OdooServiceMock()),
+              create: (context) => InventoryProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? InventoryProvider(OdooServiceMock()))
+                  (previous ?? InventoryProvider(OdooServiceRpc()))
                     ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, SettingsProvider>(
-              create: (context) => SettingsProvider(OdooServiceMock()),
+              create: (context) => SettingsProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? SettingsProvider(OdooServiceMock()))
+                  (previous ?? SettingsProvider(OdooServiceRpc()))
                     ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, HistoryProvider>(
-              create: (context) => HistoryProvider(OdooServiceMock()),
+              create: (context) => HistoryProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? HistoryProvider(OdooServiceMock()))
+                  (previous ?? HistoryProvider(OdooServiceRpc()))
                     ..update(auth.odooService),
             ),
             ChangeNotifierProxyProvider<AuthProvider, FinanceProvider>(
-              create: (context) => FinanceProvider(OdooServiceMock()),
+              create: (context) => FinanceProvider(OdooServiceRpc()),
               update: (_, auth, previous) =>
-                  (previous ?? FinanceProvider(OdooServiceMock()))
+                  (previous ?? FinanceProvider(OdooServiceRpc()))
                     ..update(auth.odooService),
             ),
             ChangeNotifierProvider(create: (_) => NavigationProvider()),
@@ -136,13 +136,7 @@ class MyApp extends StatelessWidget {
           child: child ?? const SizedBox(),
         );
       },
-      home: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
-          return auth.isAuthenticated
-              ? const HomeScreen()
-              : const LoginScreen();
-        },
-      ),
+      home: const LoginScreen(),
     );
   }
 }
