@@ -30,7 +30,7 @@ abstract class OdooService {
   Future<bool> stockIncoming(List<Map<String, dynamic>> items);
 
   // ── Admin & Reports ─────────────────────────────────────────────────────
-  Future<Map<String, dynamic>> getFinancialReport({String? dateFrom, String? dateTo});
+  Future<Map<String, dynamic>> getFinancialReport({String? dateFrom, String? dateTo, String? configId});
   Future<List<String>> fetchSessionDates();
   Future<Map<String, dynamic>> getAnnualReport();
   Future<List<Map<String, dynamic>>> getAuditLogs();

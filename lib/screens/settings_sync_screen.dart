@@ -212,7 +212,7 @@ class _SettingsSyncScreenState extends State<SettingsSyncScreen> {
                           : ListView.separated(
                               padding: const EdgeInsets.all(16),
                               itemCount: settings.auditLogs.length,
-                              separatorBuilder: (_, __) => const Divider(height: 1),
+                              separatorBuilder: (_, _) => const Divider(height: 1),
                               itemBuilder: (context, index) {
                                 final log = settings.auditLogs[index];
                                 final action = (log['action'] ?? '').toString().toLowerCase();

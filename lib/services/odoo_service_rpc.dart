@@ -30,7 +30,11 @@ class OdooServiceRpc implements OdooService {
 
     // Wait for previous request to finish to ensure we have the latest session ID
     while (_requestLock != null) {
-      await _requestLock;
+      try {
+        await _requestLock;
+      } catch (_) {
+        // Ignore errors from previous requests, we just wait for them to finish
+      }
     }
     
     final completer = Completer<dynamic>();
@@ -216,7 +220,7 @@ class OdooServiceRpc implements OdooService {
   @override
   Future<bool> openSession({double? cashStart}) async {
     final result = await _call('/api/purecf/session/open', {
-      if (cashStart != null) 'cash_start': cashStart,
+      'cash_start': ?cashStart,
     });
     
     if (kDebugMode) print("Open Session API Result: $result");
@@ -240,10 +244,10 @@ class OdooServiceRpc implements OdooService {
   @override
   Future<Map<String, dynamic>> closeSession({double? balance, List<Map<String, dynamic>>? stocks, String? supervisorPin, List<Map<String, dynamic>>? expenses}) async {
     final result = await _call('/api/purecf/session/close', {
-      if (balance != null) 'balance': balance,
-      if (stocks != null) 'stocks': stocks,
-      if (supervisorPin != null) 'supervisor_pin': supervisorPin,
-      if (expenses != null) 'expenses': expenses,
+      'balance': ?balance,
+      'stocks': ?stocks,
+      'supervisor_pin': ?supervisorPin,
+      'expenses': ?expenses,
     });
     return Map<String, dynamic>.from(result);
   }
@@ -372,10 +376,11 @@ class OdooServiceRpc implements OdooService {
   }
 
   @override
-  Future<Map<String, dynamic>> getFinancialReport({String? dateFrom, String? dateTo}) async {
+  Future<Map<String, dynamic>> getFinancialReport({String? dateFrom, String? dateTo, String? configId}) async {
     final result = await _call('/api/purecf/report/financial', {
-      if (dateFrom != null) 'date_from': dateFrom,
-      if (dateTo != null) 'date_to': dateTo,
+      'date_from': dateFrom,
+      'date_to': dateTo,
+      if (configId != null) 'config_id': configId,
     });
     return Map<String, dynamic>.from(result);
   }

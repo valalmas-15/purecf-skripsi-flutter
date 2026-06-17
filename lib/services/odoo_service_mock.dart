@@ -1,7 +1,7 @@
 import 'odoo_service_interface.dart';
 
 class OdooServiceMock implements OdooService {
-  bool _isSessionOpen = true;
+  bool _isSessionOpen = false;
   double _lastClosingCash = 150000.0;
   int _closingDay = 25;
 
@@ -263,6 +263,7 @@ class OdooServiceMock implements OdooService {
   Future<Map<String, dynamic>> getFinancialReport({
     String? dateFrom,
     String? dateTo,
+    String? configId,
   }) async {
     await Future.delayed(const Duration(milliseconds: 500));
     return {

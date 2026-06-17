@@ -83,7 +83,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             child: TabBarView(
               controller: _tabController,
               children: const [
-                _MasterDataTab()
+                _MasterDataTab(),
+                Center(child: Text('Stok Masuk - Segera Hadir')),
+                Center(child: Text('Opname - Segera Hadir')),
               ],
             ),
           ),

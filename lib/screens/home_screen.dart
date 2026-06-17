@@ -5,6 +5,8 @@ import '../providers/navigation_provider.dart';
 import 'dashboard_screen.dart';
 import 'order_screen.dart';
 import 'history_screen.dart';
+import 'finance_screen.dart';
+import 'inventory_screen.dart';
 import 'settings_sync_screen.dart';
 import '../providers/dashboard_provider.dart';
 import '../utils/currency_formatter.dart';
@@ -25,7 +27,9 @@ class _HomeScreenState extends State<HomeScreen> {
     const DashboardScreen(), // 0: Dashboard
     const OrderScreen(), // 1: Order (POS)
     const HistoryScreen(), // 2: History
-    const SettingsSyncScreen(), // 3: Pengaturan & Sinkronisasi
+    const FinanceScreen(), // 3: Finance
+    const InventoryScreen(), // 4: Stok
+    const SettingsSyncScreen(), // 5: Pengaturan & Sinkronisasi
   ];
 
   @override
@@ -39,8 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onItemTapped(int index) {
     context.read<NavigationProvider>().setHomeIndex(index);
     // Refresh session status when switching tabs to ensure UI is in sync with Odoo
-    if (index != 3) {
-      // Don't block settings (now index 3)
+    if (index != 5) {
+      // Don't block settings (now index 5)
       context.read<AuthProvider>().checkSessionStatus();
     }
   }
@@ -89,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             height: 48,
                             width: 48,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Icon(
+                            errorBuilder: (_, _, _) => const Icon(
                               Icons.store,
                               color: Colors.white,
                               size: 32,
@@ -150,12 +154,28 @@ class _HomeScreenState extends State<HomeScreen> {
                               isSelected: selectedIndex == 2,
                               onTap: () => _onItemTapped(2),
                             ),
+                            /*
+                            _SidebarItem(
+                              icon: Icons.account_balance_wallet_outlined,
+                              activeIcon: Icons.account_balance_wallet,
+                              label: 'Finance',
+                              isSelected: selectedIndex == 3,
+                              onTap: () => _onItemTapped(3),
+                            ),
+                            _SidebarItem(
+                              icon: Icons.inventory_2_outlined,
+                              activeIcon: Icons.inventory_2,
+                              label: 'Stok',
+                              isSelected: selectedIndex == 4,
+                              onTap: () => _onItemTapped(4),
+                            ),
+                            */
                             _SidebarItem(
                               icon: Icons.settings,
                               activeIcon: Icons.settings,
                               label: 'Settings',
-                              isSelected: selectedIndex == 3,
-                              onTap: () => _onItemTapped(3),
+                              isSelected: selectedIndex == 5,
+                              onTap: () => _onItemTapped(5),
                             ),
                             const SizedBox(height: 20),
                           ],
@@ -190,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Global Session Guard Overlay
                     if (!auth.isCheckingSession &&
                         !isSessionOpen &&
-                        selectedIndex != 3)
+                        selectedIndex != 5)
                       _buildSessionGuard(context, auth),
                   ],
                 ),

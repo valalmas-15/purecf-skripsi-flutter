@@ -11,7 +11,6 @@ import 'providers/navigation_provider.dart';
 import 'providers/finance_provider.dart';
 import 'services/odoo_service_rpc.dart';
 import 'screens/login_screen.dart';
-import 'screens/home_screen.dart';
 import 'services/database_service.dart';
 import 'dart:async';
 

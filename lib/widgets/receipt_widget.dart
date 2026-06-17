@@ -2,10 +2,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/material.dart';
 import '../utils/currency_formatter.dart';
 
 class ReceiptWidget {
   static Future<void> printReceipt(
+    BuildContext context,
     Map<String, dynamic> orderData, {
     String? printerUrl,
   }) async {
@@ -174,10 +176,23 @@ class ReceiptWidget {
         return;
       }
     }
-    // Fallback: tampilkan dialog print
-    await Printing.layoutPdf(
-      onLayout: (_) async => pdfBytes,
-      name: 'Receipt_${orderData['id']}',
+    // Fallback: tampilkan PDF preview dialog
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          child: SizedBox(
+            width: 400,
+            height: 600,
+            child: PdfPreview(
+              build: (format) async => pdfBytes,
+              allowPrinting: true,
+              allowSharing: true,
+            ),
+          ),
+        );
+      },
     );
   }
 }

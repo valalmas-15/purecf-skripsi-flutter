@@ -20,6 +20,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FinanceProvider>().fetchClosings();
+      context.read<FinanceProvider>().fetchRealtimeMonthlyReport();
     });
   }
 
@@ -50,7 +51,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => provider.fetchClosings(),
+            onPressed: () {
+              provider.fetchClosings();
+              provider.fetchRealtimeMonthlyReport();
+            },
           ),
         ],
       ),
@@ -174,8 +178,70 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          // MVP Real-Time Report Section
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Laporan Real-Time (Bulan Ini)',
+                  style: TextStyle(color: primaryAmber, fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                if (provider.isLoadingRealtime)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator(color: primaryAmber)),
+                  )
+                else if (provider.error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                    child: Center(
+                      child: Text(
+                        'Error: ${provider.error}',
+                        style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildRealTimeStat('Omzet Berjalan', provider.realtimeOmzet, Colors.blueAccent),
+                      _buildRealTimeStat('HPP Berjalan', provider.realtimeHpp, Colors.orangeAccent),
+                      _buildRealTimeStat('Laba Bersih Berjalan', provider.realtimeLabaBersih, Colors.greenAccent, isBold: true),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRealTimeStat(String label, double value, Color color, {bool isBold = false}) {
+    return Column(
+      children: [
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        const SizedBox(height: 4),
+        Text(
+          'Rp ${CurrencyInputFormatter.format(value)}',
+          style: TextStyle(
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+            color: color,
+            fontSize: 14,
+          ),
+        ),
+      ],
     );
   }
 
@@ -277,7 +343,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildMiniStat('Omzet', closing['total_sales'], Colors.blue),
-                      _buildMiniStat('Modal/HPP', closing['total_cost'], Colors.orange),
+                      _buildMiniStat('Modal/HPP', closing['total_cogs'], Colors.orange),
                       _buildMiniStat('Laba Bersih', closing['total_profit'], Colors.green, isBold: true),
                     ],
                   ),
@@ -295,7 +361,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   void _showDetailedReport(BuildContext context, Map<String, dynamic> closing) {
     final monthName = DateFormat('MMMM').format(DateTime(2024, closing['month']));
     final sales = (closing['total_sales'] ?? 0).toDouble();
-    final cost = (closing['total_cost'] ?? 0).toDouble();
+    final cost = (closing['total_cogs'] ?? 0).toDouble();
     final profit = (closing['total_profit'] ?? 0).toDouble();
     final expenses = (closing['total_expense'] ?? (sales - cost - profit)).toDouble();
     final grossProfit = sales - cost;

@@ -242,7 +242,7 @@ class CartProvider with ChangeNotifier {
       'x_plastic_food': plasticFood,
       'x_cashier': _userProfile?['name'],
       'user_id': _userProfile?['uid'],
-      'date_order': DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now()),
+      'date_order': DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now().toUtc()),
     };
 
     // Stock reduction for plastic bags (Takeaway only)

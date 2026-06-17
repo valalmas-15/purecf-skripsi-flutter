@@ -123,20 +123,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
             onPressed: () async {
               Navigator.of(ctx).pop();
               final items = (order['lines'] as List? ?? []).map((line) {
+                final rawNote = line['note'] ?? line['x_note'];
                 return {
                   'name': line['name'] as String,
                   'price': (line['price_unit'] as num).toDouble(),
                   'qty': (line['qty'] as num).toInt(),
-                  'note': (line['note'] ?? line['x_note']) as String?,
+                  'note': rawNote is bool ? null : rawNote?.toString(),
                 };
               }).toList();
               final printerUrl = context.read<SettingsProvider>().printerUrl;
-              await ReceiptWidget.printReceipt({
-                'id': order['name'],
-                'items': items,
-                'total': order['amount_total'],
-                'paymentMethod': order['payment_method'],
-              }, printerUrl: printerUrl);
+              await ReceiptWidget.printReceipt(
+                context,
+                {
+                  'id': order['name'],
+                  'items': items,
+                  'total': order['amount_total'],
+                  'paymentMethod': order['payment_method'],
+                },
+                printerUrl: printerUrl,
+              );
             },
           ),
         ],

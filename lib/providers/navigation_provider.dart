@@ -18,10 +18,10 @@ class NavigationProvider with ChangeNotifier {
   }
 
   void navigateToInventoryOpname() {
-    // Hidden
+    setHomeIndex(4);
   }
 
   void navigateToFinance() {
-    // Hidden
+    setHomeIndex(3);
   }
 }

@@ -762,18 +762,22 @@ class _OrderScreenState extends State<OrderScreen> {
       });
       // Print Receipt — direct ke printer tersimpan jika ada
       final printerUrl = context.read<SettingsProvider>().printerUrl;
-      await ReceiptWidget.printReceipt({
-        'id': orderId,
-        'items': orderItems,
-        'total': total,
-        'paymentMethod': paymentMethod,
-        if (paymentMethod == 'Cash') 'nominal': nominal,
-        if (paymentMethod == 'Cash') 'kembalian': kembalian,
-        'orderType': orderType,
-        'plastic1Cup': plastic1Cup,
-        'plastic2Cup': plastic2Cup,
-        'plasticFood': plasticFood,
-      }, printerUrl: printerUrl);
+      await ReceiptWidget.printReceipt(
+        context,
+        {
+          'id': orderId,
+          'items': orderItems,
+          'total': total,
+          'paymentMethod': paymentMethod,
+          if (paymentMethod == 'Cash') 'nominal': nominal,
+          if (paymentMethod == 'Cash') 'kembalian': kembalian,
+          'orderType': orderType,
+          'plastic1Cup': plastic1Cup,
+          'plastic2Cup': plastic2Cup,
+          'plasticFood': plasticFood,
+        },
+        printerUrl: printerUrl,
+      );
       
       // Trigger global background sync for all relevant data
       if (!isOffline) {
